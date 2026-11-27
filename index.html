@@ -55,8 +55,9 @@ li .se{font-size:12px;letter-spacing:1px;margin-right:4px}
 .cdot{display:block;margin:0 auto;width:28px;height:28px;position:relative}
 .cdot::after{content:'';position:absolute;inset:11px;border-radius:50%;border:1.2px solid var(--mute);transition:background .2s,border-color .2s}
 .cdot[aria-expanded=true]::after{background:var(--mute)}
-.cal{position:absolute;top:100%;left:50%;width:224px;margin-left:-112px;padding-top:10px;display:none}
-.cal.on{display:block;animation:fd .2s ease both}
+.calbg{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(255,253,249,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.calbg.on{display:flex;animation:fd .2s ease both}
+.cal{width:240px;padding:8px}
 .ch{display:flex;align-items:center;justify-content:space-between;color:var(--soft);font-size:11px;letter-spacing:1px;height:26px}
 .ch button{width:28px;height:28px;text-align:center;line-height:28px;color:var(--mute);font-size:13px}
 .cg{display:grid;grid-template-columns:repeat(7,32px);justify-content:center}
@@ -101,9 +102,11 @@ const li=(a,d,x)=>`<li><b>${a}</b><span><small class="dt">${fmt(d)}</small>${x}<
 const info=p=>`<ul>${p.ev.map(e=>li(e.l,e.d,dd(e.d))).join('')}${li('시작',p.start,'')}</ul>`;
 const soon=`<ul>${li(`<span class="em se">${S.p.a}${S.p.b}</span>${S.l}`,S.d,dd(S.d))}</ul>`;
 const v=document.getElementById('v');
-v.innerHTML=`<div class="top" aria-live="polite"></div><button class="dot" aria-pressed="false" aria-label="가장 빠른 기념일"></button><div class="cols">${P.map((p,i)=>`<button aria-pressed="false" data-i="${i}"><span class="em">${p.a}${p.b}</span><span class="n">${num(p.n)}</span></button>`).join('')}</div><div class="pan" aria-live="polite"></div><div class="calw"><button class="cdot" aria-expanded="false" aria-label="달력"></button><div class="cal"></div></div>`;
+v.innerHTML=`<div class="top" aria-live="polite"></div><button class="dot" aria-pressed="false" aria-label="가장 빠른 기념일"></button><div class="cols">${P.map((p,i)=>`<button aria-pressed="false" data-i="${i}"><span class="em">${p.a}${p.b}</span><span class="n">${num(p.n)}</span></button>`).join('')}</div><div class="pan" aria-live="polite"></div><div class="calw"><button class="cdot" aria-expanded="false" aria-label="달력"></button><div class="calbg"><div class="cal" role="dialog" aria-label="달력"></div></div></div>`;
 const top=v.querySelector('.top'),pan=v.querySelector('.pan'),cols=v.querySelector('.cols'),dot=v.querySelector('.dot');
-const cal=v.querySelector('.cal'),cdot=v.querySelector('.cdot');
+const cal=v.querySelector('.cal'),cbg=v.querySelector('.calbg'),cdot=v.querySelector('.cdot');
+cbg.addEventListener('click',e=>{if(e.target===cbg){cbg.classList.remove('on');cdot.setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cbg.classList.contains('on')){cbg.classList.remove('on');cdot.setAttribute('aria-expanded','false');cdot.focus()}});
 let cy=T.getFullYear(),cm=T.getMonth(),csel='';
 function drawCal(){
  const f=new Date(cy,cm,1),last=new Date(cy,cm+1,0).getDate();
@@ -114,13 +117,13 @@ function drawCal(){
  cal.innerHTML=`<div class="ch"><button data-m="-1" aria-label="이전 달">‹</button><span>${cy}.${p2(cm+1)}</span><button data-m="1" aria-label="다음 달">›</button></div><div class="cg">${g}</div><div class="cl">${l}</div>`;
 }
 function calClick(b){
- if(b===cdot){const on=cdot.getAttribute('aria-expanded')!=='true';cdot.setAttribute('aria-expanded',on);cal.classList.toggle('on',on);if(on)drawCal();return}
+ if(b===cdot){const on=cdot.getAttribute('aria-expanded')!=='true';cdot.setAttribute('aria-expanded',on);cbg.classList.toggle('on',on);if(on)drawCal();return}
  if(b.dataset.m){cm+=+b.dataset.m;if(cm<0){cm=11;cy--}if(cm>11){cm=0;cy++}csel='';drawCal();return}
  if(b.dataset.k){csel=csel===b.dataset.k?'':b.dataset.k;drawCal()}
 }
 v.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
- if(b.closest('.calw')){calClick(b);return}
+ if(b.closest('.calw')){if(b!==cdot||e.target.closest('.calw'))calClick(b);return}
  const on=b.getAttribute('aria-pressed')!=='true';
  v.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
  if(on)b.setAttribute('aria-pressed','true');
